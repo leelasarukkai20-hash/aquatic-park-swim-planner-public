@@ -6,7 +6,7 @@ import type { Map as MLMap } from "maplibre-gl";
 import type { Light } from "@/lib/sun";
 
 // Google's mesh heights are above the WGS84 ellipsoid; sea level here is about 32.9 m below it. Measured on
-// Leela's iPhone on Dec 27 (11 points over three loads): with this lift the cove's water sits at about zero.
+// an iPhone on Dec 27 (11 points over three loads): with this lift the cove's water sits at about zero.
 const GEOID_M = 32.4;
 const SITE = { lat: 37.809, lon: -122.4238 };
 const ROOT = "https://tile.googleapis.com/v1/3dtiles/root.json";
@@ -182,7 +182,7 @@ export async function startGoogle(map: MLMap) {
         tileset: {
           modelMatrix,
           // A little less detail and fewer downloads at once on a phone, so decoding doesn't stall dragging.
-          // 24 turned buildings into pyramids on Leela's iPhone; 16 looked right and loaded in under 5 s.
+          // 24 turned buildings into pyramids on an iPhone; 16 looked right and loaded in under 5 s.
           maximumScreenSpaceError: phone ? 16 : 8,
           memoryAdjustedScreenSpaceError: true,
           maximumMemoryUsage: phone ? 256 : 512,

@@ -1,4 +1,4 @@
-// Leela's four Aquatic Park swims, traced from her sketch onto OpenStreetMap's piers, breakwater
+// Four regular Aquatic Park swims, traced from a sketch onto OpenStreetMap's piers, breakwater
 // and shoreline (each line kept 25 m or more off them; the cove loop passes inside the floats off the west beach). Out-and-back unless marked as a loop.
 import type { LngLat } from "./geo";
 
@@ -6,7 +6,7 @@ export type Route = { id: string; name: string; short: string; loop: boolean; pa
 const START: LngLat = [-122.4216, 37.8082]; // off the beach in front of the Dolphin and South End clubs
 const UP_HYDE: LngLat[] = [[-122.4222, 37.809], [-122.4232, 37.8097], [-122.4239, 37.8101]];
 const OPENING: LngLat = [-122.424, 37.81045];
-const FAR_FLAG: LngLat = [-122.42478, 37.80752]; // east end of the line of floats; Leela's route is a straight line to it
+const FAR_FLAG: LngLat = [-122.42478, 37.80752]; // east end of the line of floats; the route is a straight line to it
 
 export const ROUTES: Route[] = [
   {
@@ -32,7 +32,7 @@ export const ROUTES: Route[] = [
   },
 ];
 
-// The two marks Leela swims by.
+// The two marks to swim by.
 export const MARKS = [
   { id: "flag", name: "Far flag", at: FAR_FLAG, how: "At the east end of the line of floats, where your Far flag route turns." },
   { id: "buoy", name: "Opening buoy", at: [-122.42407, 37.81039] as LngLat, how: "Placed where a buoy shows in NOAA's Feb 2025 photo." },
