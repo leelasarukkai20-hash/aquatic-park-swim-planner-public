@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Aquatic Park</title>
+<style>
+:root{
+  --bg:transparent;--fg:var(--color-text-primary,#141413);--fg2:var(--color-text-secondary,#3D3D3A);--fg3:var(--color-text-tertiary,#73726C);
+  --line:var(--color-border-tertiary,rgba(31,30,29,.15));--panel:var(--color-background-secondary,#F5F4ED);--sel:var(--color-background-primary,#fff);
+  --info:var(--color-text-info,#3266AD);--warn:var(--color-text-warning,#5A4815);
+  --r:var(--border-radius-xl,12px);--rs:var(--border-radius-md,8px);
+  --calm:#e8eef6;--moderate:#7fd3ff;--strong:#ffb26b;
+  font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fg:var(--color-text-primary,#FAF9F5);--fg2:var(--color-text-secondary,#C2C0B6);--fg3:var(--color-text-tertiary,#9C9A92);--line:var(--color-border-tertiary,rgba(222,220,209,.15));--panel:var(--color-background-secondary,#262624);--sel:var(--color-background-primary,#30302E);--info:var(--color-text-info,#80AADD);--warn:var(--color-text-warning,#D1A041)}}
+:root[data-theme=dark]{--fg:var(--color-text-primary,#FAF9F5);--fg2:var(--color-text-secondary,#C2C0B6);--fg3:var(--color-text-tertiary,#9C9A92);--line:var(--color-border-tertiary,rgba(222,220,209,.15));--panel:var(--color-background-secondary,#262624);--sel:var(--color-background-primary,#30302E);--info:var(--color-text-info,#80AADD);--warn:var(--color-text-warning,#D1A041)}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;color:var(--fg);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+body{padding:0}
+button{font:inherit;color:inherit}
+.app{container-type:inline-size;display:flex;flex-direction:column;gap:12px}
+/* the map */
+.map{position:relative;width:100%;border-radius:var(--r);overflow:hidden;background:#5b7884;isolation:isolate;touch-action:pan-y}
+.tiles{position:absolute;inset:0;overflow:hidden}
+.tiles img{position:absolute;display:block;max-width:none;user-select:none;-webkit-user-drag:none;filter:brightness(var(--b,1)) saturate(var(--s,1));transition:opacity .4s}
+.veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,16,28,.55) 0,rgba(8,16,28,0) 30%,rgba(8,16,28,0) 58%,rgba(8,16,28,.62) 100%);pointer-events:none}
+.map canvas,.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hud{position:absolute;left:0;right:0;padding:10px 12px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);pointer-events:none;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.hud.top b{display:block;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.hud.top span{display:block;font-size:12px;opacity:.88;margin-top:2px}
+.pill{font-size:10.5px;font-weight:600;letter-spacing:.02em;padding:3px 8px;border-radius:999px;background:rgba(10,18,30,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);text-shadow:none;white-space:nowrap}
+.hud.bottom{top:auto;bottom:0;flex-direction:column;align-items:stretch;gap:0;padding-bottom:6px;pointer-events:auto}
+.time{--thumb:24px;position:relative;padding-top:17px}
+.time .bubble{position:absolute;top:0;left:calc(var(--thumb)/2 + (100% - var(--thumb))*var(--p));transform:translateX(calc(-100% * var(--p)));font-size:11px;font-weight:600;line-height:15px;padding:0 6px;border-radius:6px;background:rgba(10,18,30,.6);white-space:nowrap;text-shadow:none}
+.time input{display:block;width:100%;margin:0;height:30px;accent-color:#fff;background:transparent;cursor:pointer}
+.ticks{position:relative;height:13px;font-size:10px;line-height:13px;opacity:.8}
+.ticks span{position:absolute;top:0;left:calc(var(--thumb)/2 + (100% - var(--thumb))*var(--p));transform:translateX(-50%);white-space:nowrap}
+.ticks span.now{left:0;transform:none}
+.legend{position:absolute;right:12px;top:36px;display:flex;align-items:center;gap:6px;font-size:10.5px;color:#fff;opacity:.9;text-shadow:0 1px 2px rgba(0,0,0,.5);pointer-events:none}
+.legend i{display:inline-block;width:16px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(200,230,255,0),rgba(200,230,255,.95))}
+/* now */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-radius:var(--r);overflow:hidden;border:.5px solid var(--line)}
+@container (max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--panel);padding:9px 11px 10px;min-width:0}
+.stat .k{font-size:11px;color:var(--fg3);letter-spacing:.01em}
+.stat .v{font-size:20px;font-weight:500;letter-spacing:-.02em;line-height:1.25;margin-top:1px;white-space:nowrap}
+.stat .v small{font-size:12px;font-weight:400;color:var(--fg2);letter-spacing:0;margin-left:2px}
+.stat .s{font-size:11.5px;color:var(--fg2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* swims */
+.swims{display:flex;flex-direction:column;border:.5px solid var(--line);border-radius:var(--r);overflow:hidden}
+.swim{all:unset;cursor:pointer;display:grid;grid-template-columns:14px 1fr auto;align-items:center;column-gap:10px;padding:9px 12px;min-height:48px;border-top:.5px solid var(--line);-webkit-tap-highlight-color:transparent}
+.swim:first-child{border-top:0}
+.swim:focus-visible{outline:2px solid var(--color-ring-info,#3266AD);outline-offset:-2px}
+.swim.on{background:var(--panel)}
+.dot{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.22)}
+.dot.calm{background:#d3dee8}:root[data-theme=dark] .dot.calm{background:#e8eef6}
+.swim .n{font-size:14px;font-weight:500;line-height:1.3}
+.swim .n span{font-weight:400;color:var(--fg3);font-size:12px;margin-left:4px}
+.swim .f{font-size:12px;color:var(--fg2);line-height:1.35;margin-top:1px}
+.lvl{font-size:12px;font-weight:600;text-align:right;white-space:nowrap}
+.lvl.calm{color:var(--fg2)}.lvl.moderate{color:var(--info)}.lvl.strong{color:var(--warn)}
+.lvl em{display:block;font-style:normal;font-weight:400;color:var(--fg3);font-size:11px}
+/* foot */
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.foot p{margin:0;font-size:11px;line-height:1.4;color:var(--fg3)}
+.open{all:unset;cursor:pointer;flex:none;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border-radius:var(--rs);background:var(--color-background-inverse,#141413);color:var(--color-text-inverse,#fff);font-size:13.5px;font-weight:600}
+.open:focus-visible{outline:2px solid var(--color-ring-info,#3266AD);outline-offset:2px}
+.open svg{width:14px;height:14px}
+/* loading */
+.sk{background:linear-gradient(90deg,var(--panel),var(--line),var(--panel));background-size:200% 100%;animation:sk 1.4s linear infinite;border-radius:var(--r)}
+@keyframes sk{to{background-position:-200% 0}}
+.err{font-size:13px;color:var(--fg2);padding:12px;border:.5px solid var(--line);border-radius:var(--r)}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+</style></head>
+<body>
+<div class="app" id="app">
+  <div class="map sk" id="map" style="height:240px"></div>
+  <div class="stats sk" style="height:118px;border:0"></div>
+  <div class="sk" style="height:196px"></div>
+</div>
+<script>
+(function(){
+"use strict";
+const SITE="https://aquatic-park-3d.vercel.app";
+const MASK=__MASK__;
+const TZ="America/Los_Angeles";
+const COLORS={calm:"#e8eef6",moderate:"#7fd3ff",strong:"#ffb26b"};
+const PIECE=["#e8eef6","#7fd3ff","#ffb26b"];
+const fmt=(ms)=>new Date(ms).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:TZ});
+const fmtH=(ms)=>new Date(ms).toLocaleTimeString("en-US",{hour:"numeric",timeZone:TZ});
+const reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $=(s,el=document)=>el.querySelector(s);
+const h=(tag,attrs,...kids)=>{const e=document.createElement(tag);if(attrs)for(const k in attrs){if(k==="class")e.className=attrs[k];else if(k==="style")e.style.cssText=attrs[k];else if(k.startsWith("on"))e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k]);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)));}return e;};
+
+/* ---- talking to Claude (MCP Apps, JSON-RPC over postMessage) ---- */
+let nextId=1;const pending=new Map();let hostCtx={};let gotResult=false;
+const send=(m)=>{try{window.parent.postMessage(m,"*")}catch(e){}};
+function request(method,params,ms=20000){const id=nextId++;send({jsonrpc:"2.0",id,method,params});return new Promise((res,rej)=>{pending.set(id,{res,rej});setTimeout(()=>{if(pending.has(id)){pending.delete(id);rej(new Error("timeout"))}},ms)})}
+const notify=(method,params)=>send({jsonrpc:"2.0",method,params:params||{}});
+window.addEventListener("message",(e)=>{
+  if(window.parent!==window&&e.source!==window.parent)return;
+  const m=e.data;if(!m||m.jsonrpc!=="2.0")return;
+  if(m.id!=null&&!m.method){const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.rej(m.error):p.res(m.result)}return}
+  if(m.method==="ui/notifications/tool-result"){onResult(m.params)}
+  else if(m.method==="ui/notifications/host-context-changed"){applyCtx(m.params)}
+  if(m.id!=null&&m.method)send({jsonrpc:"2.0",id:m.id,result:{}});
+});
+function applyCtx(c){if(!c)return;hostCtx={...hostCtx,...c};const r=document.documentElement;
+  if(c.theme){r.setAttribute("data-theme",c.theme);r.style.colorScheme=c.theme}
+  const v=c.styles&&c.styles.variables;if(v)for(const k in v)if(v[k]!=null)r.style.setProperty(k,v[k]);
+  const f=c.styles&&c.styles.css&&c.styles.css.fonts;if(f&&!document.getElementById("hf")){const s=document.createElement("style");s.id="hf";s.textContent=f;document.head.append(s)}
+  const sa=c.safeAreaInsets;if(sa)document.body.style.padding=`${sa.top||0}px ${sa.right||0}px ${sa.bottom||0}px ${sa.left||0}px`;
+}
+let lastW=0,lastH=0,queued=false;
+function reportSize(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;const d=document.documentElement,o=d.style.height;d.style.height="max-content";const H=Math.ceil(d.getBoundingClientRect().height);d.style.height=o;const W=Math.ceil(window.innerWidth);if(W!==lastW||H!==lastH){lastW=W;lastH=H;notify("ui/notifications/size-changed",{width:W,height:H})}})}
+async function connect(){
+  try{const r=await request("ui/initialize",{appInfo:{name:"Aquatic Park",version:"1.0.0"},appCapabilities:{availableDisplayModes:["inline"]},protocolVersion:"2026-01-26"});applyCtx(r&&r.hostContext)}catch(e){}
+  notify("ui/notifications/initialized",{});
+  const ro=new ResizeObserver(()=>{reportSize();if(state&&layout())render()});ro.observe(document.documentElement);ro.observe(document.body);reportSize();
+}
+async function openLink(url){try{const r=await request("ui/open-link",{url});if(r&&r.isError)throw 0}catch(e){window.open(url,"_blank","noopener")}}
+
+/* ---- data ---- */
+let state=null;
+async function onResult(res){
+  gotResult=true;
+  let v=res&&res._meta&&res._meta["aquatic-park/view"];
+  if(!v&&res&&!res.isError){try{const r=await request("tools/call",{name:"aquatic_park_view",arguments:{}});v=r&&r._meta&&r._meta["aquatic-park/view"]}catch(e){}}
+  if(!v){$("#app").replaceChildren(h("div",{class:"err"},(res&&res.content&&res.content[0]&&res.content[0].text)||"The forecast didn't load. Ask again in a minute."));reportSize();return}
+  start(v);
+}
+window.__aquaticParkShow=start; // used by the preview page
+
+/* ---- the view ---- */
+let els={},idx=0,sel=null,geo=null,anim=null;
+function start(v){
+  state=v;idx=v.startIdx||0;sel=null;
+  const app=$("#app");app.replaceChildren();
+  // map
+  const map=h("div",{class:"map",id:"map"});
+  els.tiles=h("div",{class:"tiles"});els.canvas=h("canvas");els.svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  els.when=h("span");
+  const top=h("div",{class:"hud top"},h("div",null,h("b",null,"Aquatic Park"),els.when),h("div",{class:"pill"},"NOAA forecast"));
+  els.input=h("input",{type:"range",min:"0",max:String(v.timeline.length-1),step:"1",value:String(idx),"aria-label":"Time"});
+  els.input.addEventListener("input",()=>{idx=Number(els.input.value);render()});
+  els.bubble=h("output",{class:"bubble","aria-hidden":"true"});
+  els.ticks=h("div",{class:"ticks","aria-hidden":"true"});
+  els.time=h("div",{class:"time"},els.bubble,els.input,els.ticks);
+  const bottom=h("div",{class:"hud bottom"},els.time);
+  map.append(els.tiles,h("div",{class:"veil"}),els.canvas,els.svg,top,h("div",{class:"legend"},h("i"),"Water current"),bottom);
+  // stats
+  els.stats=h("div",{class:"stats"});
+  // swims
+  els.swims=h("div",{class:"swims",role:"list"});
+  els.rows=v.routes.map((r)=>{const b=h("button",{class:"swim",role:"listitem","aria-pressed":"false",onclick:()=>{sel=sel===r.id?null:r.id;render()}});els.swims.append(b);return b});
+  // foot
+  els.open=h("button",{class:"open",onclick:()=>{const q=[];if(sel)q.push("swim="+encodeURIComponent(sel));if(idx)q.push("at="+state.timeline[idx].t);openLink(SITE+"/"+(q.length?"?"+q.join("&"):""))}},"Open in 3D",svgIcon());
+  els.note=h("p");
+  const foot=h("div",{class:"foot"},els.note,els.open);
+  app.append(map,els.stats,els.swims,foot);
+  els.map=map;
+  layout();render();reportSize();
+}
+function svgIcon(){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 16 16");s.setAttribute("fill","none");s.innerHTML='<path d="M6 3h7v7M13 3 4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';return s}
+
+/* projection: Web Mercator, fitted to the four swims */
+const FIT={w:-122.4286,e:-122.4196,s:37.8066,n:37.8128};
+const wx=(lon,z)=>((lon+180)/360)*256*2**z;
+const wy=(lat,z)=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*2**z};
+function layout(){
+  if(!state)return false;const map=els.map;const W=map.clientWidth||360;const H=Math.round(Math.max(230,Math.min(340,W*0.74)));
+  if(geo&&geo.W===W&&geo.H===H)return false;
+  map.style.height=H+"px";
+  const padT=46,padB=64,padX=14;
+  const dx0=wx(FIT.e,0)-wx(FIT.w,0),dy0=wy(FIT.s,0)-wy(FIT.n,0);
+  const z=Math.min(Math.log2((W-2*padX)/dx0),Math.log2((H-padT-padB)/dy0));
+  const cx=(wx(FIT.w,z)+wx(FIT.e,z))/2,cy=(wy(FIT.n,z)+wy(FIT.s,z))/2+(padB-padT)/2;
+  const ox=cx-W/2,oy=cy-H/2;
+  geo={W,H,z,ox,oy,px:(lon,lat)=>[wx(lon,z)-ox,wy(lat,z)-oy],ll:(x,y)=>{const X=(x+ox)/(256*2**z),Y=(y+oy)/(256*2**z);return [X*360-180,Math.atan(Math.sinh(Math.PI*(1-2*Y)))*180/Math.PI]}};
+  // tiles: NOAA's Feb 2025 aerial photo, served by the 3D site
+  const dpr=Math.min(3,window.devicePixelRatio||1);const TZ_=z+Math.log2(dpr)>17.3?18:17;const s=2**(z-TZ_);const T=256*s;
+  const x0=Math.floor(ox/T),x1=Math.floor((ox+W)/T),y0=Math.floor(oy/T),y1=Math.floor((oy+H)/T);
+  els.tiles.replaceChildren();
+  for(let tx=x0;tx<=x1;tx++)for(let ty=y0;ty<=y1;ty++){
+    const img=h("img",{alt:"",decoding:"async",loading:"eager",src:`${SITE}/api/ortho/${TZ_}/${tx}/${ty}?v=2`,style:`left:${(tx*T-ox).toFixed(2)}px;top:${(ty*T-oy).toFixed(2)}px;width:${(T+0.6).toFixed(2)}px;height:${(T+0.6).toFixed(2)}px;opacity:0`});
+    img.onload=()=>{img.style.opacity="1"};img.onerror=()=>img.remove();els.tiles.append(img)}
+  // canvas and the water mask
+  const c=els.canvas;c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);geo.dpr=dpr;
+  const mk=document.createElement("canvas");mk.width=c.width;mk.height=c.height;const m=mk.getContext("2d");m.scale(dpr,dpr);
+  const path=(rings)=>{const p=new Path2D();for(const r of rings){r.forEach((q,i)=>{const [X,Y]=geo.px(q[0],q[1]);i?p.lineTo(X,Y):p.moveTo(X,Y)});p.closePath()}return p};
+  m.fillStyle="#fff";m.fill(path(MASK.water),"evenodd");
+  m.globalCompositeOperation="destination-out";m.fill(path(MASK.pierPolys));
+  const mpp=(40075016*Math.cos(37.81*Math.PI/180))/(256*2**z);
+  m.lineWidth=Math.max(1.5,5/mpp);m.lineCap="round";m.strokeStyle="#000";
+  for(const l of MASK.pierLines){m.beginPath();l.forEach((q,i)=>{const [X,Y]=geo.px(q[0],q[1]);i?m.lineTo(X,Y):m.moveTo(X,Y)});m.stroke()}
+  // keep lines a few metres off the shore
+  geo.mask=mk;geo.mpp=mpp;const data=m.getImageData(0,0,mk.width,mk.height).data;
+  geo.wet=(x,y)=>{const X=Math.round(x*dpr),Y=Math.round(y*dpr);if(X<0||Y<0||X>=mk.width||Y>=mk.height)return false;return data[(Y*mk.width+X)*4+3]>200};
+  els.svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  startAnim();
+  return true;
+}
+
+/* current at a point and time, from the grid (bilinear in space, linear in time) */
+function current(lon,lat,t){
+  const g=state.grid,V=g.view;const fx=(lon-V.w)/(V.e-V.w)*(g.nx-1),fy=(V.n-lat)/(V.n-V.s)*(g.ny-1);
+  if(fx<0||fy<0||fx>g.nx-1||fy>g.ny-1)return null;
+  const T=g.times;let k=0;while(k<T.length-2&&t>=T[k+1])k++;const f=Math.max(0,Math.min(1,(t-T[k])/((T[k+1]||T[k]+1)-T[k])));
+  const i=Math.floor(fx),j=Math.floor(fy),ax=fx-i,ay=fy-j;let e=0,n=0,w=0;
+  for(const [di,dj,ww] of [[0,0,(1-ax)*(1-ay)],[1,0,ax*(1-ay)],[0,1,(1-ax)*ay],[1,1,ax*ay]]){
+    const ii=Math.min(g.nx-1,i+di),jj=Math.min(g.ny-1,j+dj),p=(jj*g.nx+ii)*2;
+    const a=g.uv[k],b=g.uv[Math.min(T.length-1,k+1)];if(a[p]==null||b[p]==null||ww===0)continue;
+    e+=ww*((a[p]*(1-f)+b[p]*f)/100);n+=ww*((a[p+1]*(1-f)+b[p+1]*f)/100);w+=ww}
+  return w>0.2?{e:e/w,n:n/w}:null;
+}
+
+/* fade the lines out over the last ~150 m of the forecast grid, so there is no hard edge */
+function edgeFade(lon,lat){const V=state.grid.view;const d=Math.min((lon-V.w)*88000,(V.e-lon)*88000,(lat-V.s)*111000,(V.n-lat)*111000);return Math.max(0,Math.min(1,d/150))}
+/* moving lines: faint and slow where the current is weak, bright and quick where it runs */
+function startAnim(){
+  if(anim){cancelAnimationFrame(anim.raf);anim.io.disconnect()}
+  const c=els.canvas,ctx=c.getContext("2d"),dpr=geo.dpr;const N=reduce?0:Math.round(Math.min(420,geo.W*geo.H/260));
+  const P=[];const spawn=(p)=>{for(let k=0;k<20;k++){const x=Math.random()*geo.W,y=Math.random()*geo.H;if(geo.wet(x,y)){p.x=x;p.y=y;p.age=0;p.life=50+Math.random()*90;return p}}p.x=-1;p.life=0;return p};
+  for(let i=0;i<N;i++){const p=spawn({});p.age=Math.random()*p.life;P.push(p)}
+  let visible=true;const io=new IntersectionObserver((es)=>{visible=es[0].isIntersecting;if(visible&&!anim.raf)anim.raf=requestAnimationFrame(frame)});io.observe(c);
+  anim={raf:0,io};
+  if(reduce){drawStatic();return}
+  function frame(){
+    anim.raf=0;if(!visible||!state)return;
+    const t=state.timeline[idx].t;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.globalCompositeOperation="destination-out";ctx.fillStyle="rgba(0,0,0,0.11)";ctx.fillRect(0,0,geo.W,geo.H);
+    ctx.globalCompositeOperation="source-over";ctx.lineCap="round";
+    for(const p of P){
+      if(p.age>=p.life||p.x<0){spawn(p);continue}
+      const [lon,lat]=geo.ll(p.x,p.y);const v=current(lon,lat,t);if(!v){p.age=p.life;continue}
+      const kn=Math.hypot(v.e,v.n);const pace=kn<0.15?0.55:0.7+1.3*Math.min(kn,3);const d=pace/(kn||1);
+      const nx=p.x+v.e*d,ny=p.y-v.n*d;
+      if(!geo.wet(nx,ny)){p.age=p.life;continue}
+      const life=Math.sin(Math.PI*p.age/p.life)*edgeFade(lon,lat);const a=(kn<0.15?0.16:Math.min(0.7,0.24+kn/4))*life;
+      ctx.strokeStyle=`rgba(214,236,255,${a.toFixed(3)})`;ctx.lineWidth=kn<0.15?1:1.3;
+      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(nx,ny);ctx.stroke();p.x=nx;p.y=ny;p.age++;
+    }
+    ctx.globalCompositeOperation="destination-in";ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(geo.mask,0,0);ctx.globalCompositeOperation="source-over";
+    anim.raf=requestAnimationFrame(frame);
+  }
+  anim.raf=requestAnimationFrame(frame);
+  anim.redrawStatic=null;
+}
+function drawStatic(){
+  const c=els.canvas,ctx=c.getContext("2d"),dpr=geo.dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,geo.W,geo.H);const t=state.timeline[idx].t;
+  for(let y=10;y<geo.H;y+=22)for(let x=10;x<geo.W;x+=22){if(!geo.wet(x,y))continue;const [lon,lat]=geo.ll(x,y);const v=current(lon,lat,t);if(!v)continue;const kn=Math.hypot(v.e,v.n);const L=4+5*Math.min(kn,2);const ux=v.e/(kn||1),uy=-v.n/(kn||1);
+    ctx.strokeStyle=`rgba(214,236,255,${((kn<0.15?0.25:0.7)*edgeFade(lon,lat)).toFixed(3)})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-ux*L,y-uy*L);ctx.lineTo(x+ux*L,y+uy*L);ctx.stroke()}
+  ctx.globalCompositeOperation="destination-in";ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(geo.mask,0,0);ctx.globalCompositeOperation="source-over";
+}
+
+/* ---- per-step drawing ---- */
+const LVL={calm:"Calm",moderate:"Moderate",strong:"Strong"};
+function ahead(ms){const m=Math.round(ms/60000),hh=Math.floor(m/60),mm=m%60;return hh?`in ${hh} hr${mm?` ${mm} min`:""}`:`in ${mm} min`}
+function render(){
+  const v=state,st=v.timeline[idx],t=st.t,t0=v.timeline[0].t;
+  // header and slider
+  els.when.textContent=idx===0?`Now · ${fmt(t)}`:`${fmt(t)} · ${ahead(t-t0)}`;
+  const n=v.timeline.length-1,p=n?idx/n:0;els.time.style.setProperty("--p",String(p));
+  els.bubble.textContent=idx?fmt(t):"";els.bubble.style.visibility=idx?"visible":"hidden";
+  els.input.setAttribute("aria-valuetext",idx?`${fmt(t)}, ${ahead(t-t0)}`:"Now");
+  if(!els.ticks.childElementCount){els.ticks.append(h("span",{class:"now"},"Now"));const end=v.timeline[n].t;for(let ms=Math.ceil(t0/3600e3)*3600e3;ms<=end;ms+=3600e3){const hr=Number(new Date(ms).toLocaleString("en-US",{hour:"numeric",hourCycle:"h23",timeZone:TZ}));const q=(ms-t0)/(end-t0);if(hr%3===0&&q>0.14&&q<0.95)els.ticks.append(h("span",{style:`--p:${q}`},fmtH(ms)))}}
+  // stats
+  const bayWord=st.bay.phase==="slack"?"Bay near slack":`Bay ${st.bay.phase==="flood"?"flooding":"ebbing"} ${st.bay.kn.toFixed(1)} kn`;
+  const next=st.bay.turn?{at:st.bay.turn,to:st.bay.phase==="flood"?"to ebb":st.bay.phase==="ebb"?"to flood":"after slack"}:null;
+  const covLvl=st.cove.kn<0.3?"calm":st.cove.kn<0.8?"moderate":"strong";
+  els.stats.replaceChildren(
+    stat("Cove current",[st.cove.kn.toFixed(1),h("small",null,"kn")],`${LVL[covLvl]}, toward ${st.cove.toward}`),
+    stat("Current turns",next?fmt(next.at):"Later",next?`${next.to} · bay ${st.bay.kn.toFixed(1)} kn`:`after ${fmt(v.timeline[n].t)}`,bayWord),
+    stat("Water",v.water?[v.water.f+"°",h("small",null,"F")]:"—",v.water?`${v.water.station}, measured`:"Reading unavailable",v.water?`Measured by ${v.water.by||"NOAA"} at ${v.water.station}${v.water.where?`, ${v.water.where}`:""}, ${fmt(v.water.time)}`:""),
+    stat("Wind",v.wind?[`${v.wind.from} ${v.wind.kn}`,h("small",null,"kn")]:"—",v.wind?(v.wind.gust?`Gusts ${v.wind.gust}, Crissy Field`:"Crissy Field"):"Reading unavailable"),
+  );
+  // swims
+  v.routes.forEach((r,i)=>{const s=st.routes.find((x)=>x.id===r.id);const b=els.rows[i];b.classList.toggle("on",sel===r.id);b.setAttribute("aria-pressed",String(sel===r.id));
+    const mins=s.minutes!=null?`About ${s.minutes} min`:"";
+    b.replaceChildren(h("i",{class:`dot ${s.level}`,style:s.level==="calm"?"":`background:${COLORS[s.level]}`}),h("div",null,h("div",{class:"n"},r.name,h("span",null,`${r.yards.toLocaleString("en-US")} yd`)),h("div",{class:"f"},[s.feel,mins].filter(Boolean).join(" · "))),h("div",{class:`lvl ${s.level}`},LVL[s.level],h("em",null,`${s.kn.toFixed(1)} kn avg`)))});
+  // routes on the map
+  drawRoutes(st);
+  const made=Date.parse(v.cycle);els.note.textContent=`NOAA Bay forecast${isNaN(made)?"":` made ${fmt(made)}`}, not a measurement. Times at 2 min per 100 m. Not a safety tool.`;
+  if(reduce&&geo)drawStatic();
+}
+function stat(k,val,sub,tip){return h("div",{class:"stat"},h("div",{class:"k"},k),h("div",{class:"v"},val),h("div",{class:"s",title:tip||sub},sub))}
+function drawRoutes(st){
+  if(!geo)return;const svg=els.svg;const NS="http://www.w3.org/2000/svg";svg.replaceChildren();
+  const mk=(n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e};
+  const pts=(path)=>path.map((q)=>geo.px(q[0],q[1]));
+  for(const r of state.routes){const s=st.routes.find((x)=>x.id===r.id);const P=pts(r.path);const on=sel===r.id,dim=sel&&!on;
+    const d="M"+P.map((q)=>q[0].toFixed(1)+" "+q[1].toFixed(1)).join("L");
+    svg.append(mk("path",{d,fill:"none",stroke:"#0b1628","stroke-opacity":dim?0.15:0.45,"stroke-width":on?6.5:4,"stroke-linecap":"round","stroke-linejoin":"round"}));
+    if(on){// piece by piece, coloured by how strong the current is along it
+      const L=[];let tot=0;for(let i=0;i<P.length-1;i++){const l=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]);L.push(l);tot+=l}
+      const n=s.pieces.length;
+      for(let k=0;k<n;k++){const a=k/n*tot,b=(k+1)/n*tot;const at=(x)=>{let s0=0;for(let i=0;i<L.length;i++){if(x<=s0+L[i]||i===L.length-1){const f=L[i]?(x-s0)/L[i]:0;return [P[i][0]+(P[i+1][0]-P[i][0])*f,P[i][1]+(P[i+1][1]-P[i][1])*f]}s0+=L[i]}};
+        const A=at(a),B=at(b);svg.append(mk("line",{x1:A[0],y1:A[1],x2:B[0],y2:B[1],stroke:PIECE[+s.pieces[k]],"stroke-width":3.4,"stroke-linecap":"round"}))}
+    } else svg.append(mk("path",{d,fill:"none",stroke:COLORS[s.level],"stroke-opacity":dim?0.35:0.92,"stroke-width":2.2,"stroke-linecap":"round","stroke-linejoin":"round"}));
+  }
+  for(const k of state.marks){const [x,y]=geo.px(k.at[0],k.at[1]);
+    if(k.id==="flag"){svg.append(mk("line",{x1:x,y1:y,x2:x,y2:y-13,stroke:"#fff","stroke-width":1.5}),mk("path",{d:`M${x} ${y-13}l8 3-8 3z`,fill:"#ff6b5b"}),mk("circle",{cx:x,cy:y,r:2,fill:"#fff"}))}
+    else svg.append(mk("circle",{cx:x,cy:y,r:4.2,fill:"#ff9a3d",stroke:"#fff","stroke-width":1.4}));}
+}
+
+connect();
+// Shown outside Claude (no host answers): wait for the preview page to call __aquaticParkShow.
+})();
+</script>
+</body></html>
