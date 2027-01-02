@@ -10,22 +10,28 @@ Built by Leela Sarukkai.
 
 ## The problem
 
-Working out whether it's a good time to swim at Aquatic Park means checking many different sources: one for currents, others for tides, wind and water temperature. Each has its own format, units and location, and none of them says what the numbers mean for a swim.
+Before every swim, you check the currents, the weather, the wind and the water temperature. Then you try to work out which way the water is flowing and where you should go.
+
+That means pulling together a lot of different sources yourself. Each one has its own format and units, and most of them measure somewhere other than the cove. None of them tells you what the numbers mean for your swim.
+
+Leela swims in the Bay and did this before every swim. This planner started from wanting to ask one question instead.
 
 ## What swimmers need
 
-- **One place to look** before heading to the beach.
-- **A plain answer.** "Moderate, easy out, harder back" is more useful than a table of current speeds.
-- **The next few hours, not just now**, to choose when to go.
-- **Honesty about the data**: what is measured, what is a forecast and where each reading comes from.
+- One place to look before heading to the beach
+- A plain answer, like "easy out, harder back", for the swims people really do
+- The next few hours and not just now, to choose when to go
+- To know what is measured and what is a forecast
 
 ## The solution
 
-**A 3D map.** Moving lines on the water show the current, and the planner says when it will turn. A time slider moves through about the next 12 hours, and four regular swims show how the current affects each one: Far flag, Cove loop, East and West.
+You open the map and see what the water is doing. Moving lines show the current, and the planner tells you when it will turn.
 
-**An MCP app in Claude.** Ask "How's Aquatic Park right now?" or "Is the cove calm at 7?" and Claude answers with an inline widget: current conditions, the four swims and a time slider. It is read-only and needs no sign-in.
+- Pick one of four regular swims and see if it will be calm, moderate or strong, and which way is harder.
+- Move the time slider to look ahead, up to about 12 hours.
+- See the wind and water temperature, and where each reading came from.
 
-Here is how it turned the raw data into readings on the afternoon of December 30, 2026:
+Here is what it said about the four swims on the afternoon of December 30, 2026:
 
 | Swim | Average current | What the swimmer sees |
 | --- | --- | --- |
@@ -42,6 +48,27 @@ Here is how it turned the raw data into readings on the afternoon of December 30
 | Wind | NOAA's station at Crissy Field |
 | Water temperature | The nearest USGS or NOAA sensor with a recent reading, starting with USGS at Pier 17 |
 | City and shoreline | Google Maps 3D, with NOAA aerial photos as the backup |
+
+## The planner in Claude
+
+The planner also works inside Claude. You don't need an account with us or a sign-in. [Here's how to add it](https://aquatic-park-3d.vercel.app/claude).
+
+It's an MCP-based app. MCP is a standard way for an AI assistant to use other apps. Ask "How's Aquatic Park right now?" or "Is the cove calm at 7?" and Claude calls the planner. The answer comes back as a card in the chat, with the four swims, a time slider and a button that opens the 3D map.
+
+### The tools it uses
+
+| Tool | What it does | Why it's there |
+| --- | --- | --- |
+| `aquatic_park_conditions` | Takes a time, or uses now, and returns the current, when it turns, the water temperature, the wind and how the four swims look. | So you can ask one question instead of checking every source. |
+| `aquatic_park_view` | Loads the data for the card. Only the card uses it. | So the card can show the map and the time slider. |
+
+### The guardrails
+
+- **It can only read.** It can't book, post or change anything.
+- **It doesn't need anything about you.** The only thing it takes is a time.
+- **It says what is a forecast.** The current comes from NOAA's forecast, and every answer says so.
+- **It doesn't guess.** It names the sensor behind each reading. If a reading is missing, it says so, and if the forecast doesn't load, it asks you to try again.
+- **It's for planning, not safety.** Every answer says that too. Look at the water yourself before you get in.
 
 ## How we test it
 
